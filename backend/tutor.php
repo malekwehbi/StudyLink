@@ -222,7 +222,16 @@ try {
             409
         );
     }
+$stmt = $db->prepare("
+    INSERT IGNORE INTO tutor_subjects
+    (tutor_id, subject_id)
+    VALUES (?, ?)
+");
 
+$stmt->execute([
+    $tutorId,
+    $subjectId
+]);
     if ($action === 'create') {
 
         $stmt = $db->prepare("
