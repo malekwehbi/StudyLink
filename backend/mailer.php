@@ -6,35 +6,31 @@ function sendVerificationEmail(
     string $email,
     string $code
 ): bool {
-    $apiKey = getenv('BREVO_API_KEY');
-    $senderEmail = getenv('MAIL_FROM');
+    $serviceId = getenv('EMAILJS_SERVICE_ID');
+    $templateId = getenv('EMAILJS_TEMPLATE_ID');
+    $publicKey = getenv('EMAILJS_PUBLIC_KEY');
+    $privateKey = getenv('EMAILJS_PRIVATE_KEY');
 
-    if (!$apiKey || !$senderEmail) {
+    if (!$serviceId || !$templateId ||
+        !$publicKey || !$privateKey) {
         throw new RuntimeException(
             'Email configuration missing.'
         );
     }
 
     $payload = [
-        'sender' => [
-            'name' => 'StudyLink',
-            'email' => $senderEmail
-        ],
-        'to' => [
-            ['email' => $email]
-        ],
-        'subject' => 'StudyLink Verification Code',
-        'htmlContent' => "
-            <h2>Welcome to StudyLink!</h2>
-            <p>Your verification code is:</p>
-            <h1 style='color:#2563EB;'>$code</h1>
-            <p>This code expires in 10 minutes.</p>
-            <p>Do not share this code with anyone.</p>
-        "
+        'service_id' => $serviceId,
+        'template_id' => $templateId,
+        'user_id' => $publicKey,
+        'accessToken' => $privateKey,
+        'template_params' => [
+            'email' => $email,
+            'passcode' => $code
+        ]
     ];
 
     $ch = curl_init(
-        'https://api.brevo.com/v3/smtp/email'
+        'https://api.emailjs.com/api/v1.0/email/send'
     );
 
     curl_setopt_array($ch, [
@@ -43,19 +39,19 @@ function sendVerificationEmail(
         CURLOPT_CONNECTTIMEOUT => 10,
         CURLOPT_TIMEOUT => 20,
         CURLOPT_HTTPHEADER => [
-            'accept: application/json',
-            'content-type: application/json',
-            'api-key: ' . $apiKey
+            'Content-Type: application/json'
         ],
         CURLOPT_POSTFIELDS => json_encode($payload)
     ]);
 
     $result = curl_exec($ch);
+    $status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
 
-    $status = curl_getinfo(
-        $ch,
-        CURLINFO_HTTP_CODE
-    );
+    if ($result === false) {
+        error_log('EmailJS connection failed.');
+    } elseif ($status < 200 || $status >= 300) {
+        error_log('EmailJS HTTP status: ' . $status);
+    }
 
     curl_close($ch);
 
