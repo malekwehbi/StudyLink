@@ -51,6 +51,10 @@ function sendVerificationEmail(
         error_log('EmailJS connection failed.');
     } elseif ($status < 200 || $status >= 300) {
         error_log('EmailJS HTTP status: ' . $status);
+
+error_log('EmailJS response: ' . substr(
+    (string) $result, 0, 500
+));
     }
 
     curl_close($ch);
