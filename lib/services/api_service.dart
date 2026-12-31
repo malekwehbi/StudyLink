@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 class ApiService {
-  static const String baseUrl = 'https://YOUR-HOSTING-URL/api';
+  static const String baseUrl = 'http://localhost:8000';
 
   static Future<Map<String, dynamic>> get(
     String endpoint, {
