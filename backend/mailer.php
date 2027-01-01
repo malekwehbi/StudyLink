@@ -2,12 +2,11 @@
 
 declare(strict_types=1);
 
-function sendVerificationEmail(
-    string $email,
-    string $code
+function sendEmailJS(
+    string $templateId,
+    array $params
 ): bool {
     $serviceId = getenv('EMAILJS_SERVICE_ID');
-    $templateId = getenv('EMAILJS_TEMPLATE_ID');
     $publicKey = getenv('EMAILJS_PUBLIC_KEY');
     $privateKey = getenv('EMAILJS_PRIVATE_KEY');
 
@@ -23,10 +22,7 @@ function sendVerificationEmail(
         'template_id' => $templateId,
         'user_id' => $publicKey,
         'accessToken' => $privateKey,
-        'template_params' => [
-            'email' => $email,
-            'passcode' => $code
-        ]
+        'template_params' => $params
     ];
 
     $ch = curl_init(
@@ -51,10 +47,6 @@ function sendVerificationEmail(
         error_log('EmailJS connection failed.');
     } elseif ($status < 200 || $status >= 300) {
         error_log('EmailJS HTTP status: ' . $status);
-
-error_log('EmailJS response: ' . substr(
-    (string) $result, 0, 500
-));
     }
 
     curl_close($ch);
@@ -62,4 +54,36 @@ error_log('EmailJS response: ' . substr(
     return $result !== false
         && $status >= 200
         && $status < 300;
+}
+
+function sendVerificationEmail(
+    string $email,
+    string $code
+): bool {
+    return sendEmailJS(
+        (string) getenv('EMAILJS_TEMPLATE_ID'),
+        [
+            'email' => $email,
+            'passcode' => $code
+        ]
+    );
+}
+
+function sendReminderEmail(
+    string $email,
+    string $name,
+    string $message,
+    string $date,
+    string $time
+): bool {
+    return sendEmailJS(
+        (string) getenv('EMAILJS_REMINDER_TEMPLATE_ID'),
+        [
+            'email' => $email,
+            'name' => $name,
+            'message' => $message,
+            'date' => $date,
+            'time' => $time
+        ]
+    );
 }

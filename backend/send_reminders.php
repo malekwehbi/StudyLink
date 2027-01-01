@@ -8,6 +8,7 @@ if (PHP_SAPI !== 'cli') {
 }
 
 require_once __DIR__ . '/helpers.php';
+require_once __DIR__ . '/mailer.php';
 
 $db = getDB();
 
@@ -38,35 +39,35 @@ $stmt = $db->query("
 $notifications = $stmt->fetchAll();
 
 foreach ($notifications as $item) {
+    try {
+        $sent = sendReminderEmail(
+            $item['email'],
+            $item['full_name'],
+            $item['message'],
+            $item['slot_date'],
+            $item['start_time']
+        );
 
-    $subject = 'StudyLink - ' . $item['title'];
+        if ($sent) {
+            $update = $db->prepare("
+                UPDATE notifications
+                SET sent_at = UTC_TIMESTAMP()
+                WHERE id = ?
+                AND sent_at IS NULL
+            ");
 
-    $message =
-        "Hello " . $item['full_name'] . ",\n\n" .
-        $item['message'] . "\n\n" .
-        "Date: " . $item['slot_date'] . "\n" .
-        "Time (UTC): " . $item['start_time'] . "\n\n" .
-        "StudyLink Team";
+            $update->execute([$item['id']]);
 
-    $sent = mail(
-        $item['email'],
-        $subject,
-        $message
-    );
+            echo "Reminder accepted for sending.\n";
+        } else {
+            echo "Reminder failed.\n";
+        }
 
-    if ($sent) {
-        $update = $db->prepare("
-            UPDATE notifications
-            SET sent_at = UTC_TIMESTAMP()
-            WHERE id = ?
-            AND sent_at IS NULL
-        ");
+        sleep(1);
 
-        $update->execute([$item['id']]);
-
-        echo "Reminder accepted for sending.\n";
-    } else {
-        echo "Reminder failed.\n";
+    } catch (Throwable $e) {
+        error_log('Reminder processing failed.');
+        echo "Reminder processing failed.\n";
     }
 }
 
